@@ -1,0 +1,56 @@
+# Makefile for Multi-Node RCCL Testing
+
+.PHONY: help setup start stop check ssh-setup test clean
+
+help:
+	@echo "Multi-Node RCCL Testing - Available Commands:"
+	@echo "  make setup      - Complete setup (build, start, configure SSH)"
+	@echo "  make start      - Start all containers"
+	@echo "  make stop       - Stop all containers"
+	@echo "  make check      - Check status of all nodes"
+	@echo "  make ssh-setup  - Setup SSH keys across nodes"
+	@echo "  make test       - Run a sample RCCL test"
+	@echo "  make shell      - Open shell in master node"
+	@echo "  make clean      - Stop containers and remove volumes"
+	@echo "  make logs       - Show logs from all containers"
+
+setup:
+	@echo "Running complete setup..."
+	./setup-multinode.sh
+
+start:
+	@echo "Starting containers..."
+	./start-multinode.sh
+
+stop:
+	@echo "Stopping containers..."
+	./stop-multinode.sh
+
+check:
+	@echo "Checking node status..."
+	./check-nodes.sh
+
+ssh-setup:
+	@echo "Setting up SSH keys..."
+	./setup-ssh-keys.sh
+
+test:
+	@echo "Running sample RCCL test (all_reduce_perf)..."
+	docker exec -it rccl-node0 /workspace/rccl-tests/docker/run-multinode-tests.sh all_reduce_perf 4 "-b 8 -e 128M -f 2"
+
+shell:
+	@echo "Opening shell in master node (rccl-node0)..."
+	docker exec -it rccl-node0 /bin/bash
+
+clean:
+	@echo "Stopping and cleaning up..."
+	docker-compose -f docker-compose.multinode.yml down -v
+	@echo "Cleanup complete!"
+
+logs:
+	@echo "Showing logs from all containers..."
+	docker-compose -f docker-compose.multinode.yml logs
+
+logs-follow:
+	@echo "Following logs from all containers (Ctrl+C to exit)..."
+	docker-compose -f docker-compose.multinode.yml logs -f

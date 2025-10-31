@@ -1,0 +1,180 @@
+version: "3.8"
+
+services:
+  # Master node (node0)
+  rccl-node0:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.multinode
+      args:
+        USERNAME: rocm-user
+        USER_UID: 1000
+        USER_GID: 1000
+    image: rccl-multinode:latest
+    container_name: rccl-node0
+    hostname: rccl-node0
+    privileged: true
+    networks:
+      rccl-network:
+        ipv4_address: 172.20.0.10
+    volumes:
+      - ../:/workspace/rccl-tests
+      - ../../rccl:/workspace/rccl
+      - ssh-keys:/home/rocm-user/.ssh
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    ipc: host
+    shm_size: 16gb
+    environment:
+      - NCCL_DEBUG=INFO
+      - NCCL_SOCKET_IFNAME=eth0
+      - NCCL_IB_DISABLE=1
+      - HSA_NO_SCRATCH_RECLAIM=1
+      - NCCL_IGNORE_CPU_AFFINITY=1
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+  # Worker node 1 (node1)
+  rccl-node1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.multinode
+      args:
+        USERNAME: rocm-user
+        USER_UID: 1000
+        USER_GID: 1000
+    image: rccl-multinode:latest
+    container_name: rccl-node1
+    hostname: rccl-node1
+    privileged: true
+    networks:
+      rccl-network:
+        ipv4_address: 172.20.0.11
+    volumes:
+      - ../:/workspace/rccl-tests
+      - ../../rccl:/workspace/rccl
+      - ssh-keys:/home/rocm-user/.ssh
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    ipc: host
+    shm_size: 16gb
+    environment:
+      - NCCL_DEBUG=INFO
+      - NCCL_SOCKET_IFNAME=eth0
+      - NCCL_IB_DISABLE=1
+      - HSA_NO_SCRATCH_RECLAIM=1
+      - NCCL_IGNORE_CPU_AFFINITY=1
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+  # Worker node 2 (node2)
+  rccl-node2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.multinode
+      args:
+        USERNAME: rocm-user
+        USER_UID: 1000
+        USER_GID: 1000
+    image: rccl-multinode:latest
+    container_name: rccl-node2
+    hostname: rccl-node2
+    privileged: true
+    networks:
+      rccl-network:
+        ipv4_address: 172.20.0.12
+    volumes:
+      - ../:/workspace/rccl-tests
+      - ../../rccl:/workspace/rccl
+      - ssh-keys:/home/rocm-user/.ssh
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    ipc: host
+    shm_size: 16gb
+    environment:
+      - NCCL_DEBUG=INFO
+      - NCCL_SOCKET_IFNAME=eth0
+      - NCCL_IB_DISABLE=1
+      - HSA_NO_SCRATCH_RECLAIM=1
+      - NCCL_IGNORE_CPU_AFFINITY=1
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+  # Worker node 3 (node3)
+  rccl-node3:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.multinode
+      args:
+        USERNAME: rocm-user
+        USER_UID: 1000
+        USER_GID: 1000
+    image: rccl-multinode:latest
+    container_name: rccl-node3
+    hostname: rccl-node3
+    privileged: true
+    networks:
+      rccl-network:
+        ipv4_address: 172.20.0.13
+    volumes:
+      - ../:/workspace/rccl-tests
+      - ../../rccl:/workspace/rccl
+      - ssh-keys:/home/rocm-user/.ssh
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    ipc: host
+    shm_size: 16gb
+    environment:
+      - NCCL_DEBUG=INFO
+      - NCCL_SOCKET_IFNAME=eth0
+      - NCCL_IB_DISABLE=1
+      - HSA_NO_SCRATCH_RECLAIM=1
+      - NCCL_IGNORE_CPU_AFFINITY=1
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+networks:
+  rccl-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  ssh-keys:

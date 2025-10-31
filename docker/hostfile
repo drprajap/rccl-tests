@@ -1,0 +1,6 @@
+# MPI Hostfile for multi-node RCCL testing
+# Format: hostname slots=<number_of_gpus>
+rccl-node0 slots=2
+rccl-node1 slots=2
+rccl-node2 slots=2
+rccl-node3 slots=2

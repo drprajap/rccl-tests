@@ -1,0 +1,80 @@
+# Multi-Node RCCL Testing Dockerfile
+# Based on ROCm PyTorch with MPI and SSH support for multi-node testing
+
+FROM docker.io/rocm/pytorch:rocm7.0.2_ubuntu22.04_py3.10_pytorch_release_2.7.1
+
+# Build-time args
+ARG USERNAME=rocm-user
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+# Install dependencies for multi-node testing
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    openssh-server \
+    openssh-client \
+    sudo \
+    git \
+    cmake \
+    make \
+    gcc \
+    g++ \
+    libopenmpi-dev \
+    openmpi-bin \
+    openmpi-common \
+    libpmix-dev \
+    libevent-dev \
+    libhwloc-dev \
+    libnuma-dev \
+    net-tools \
+    iputils-ping \
+    vim \
+    wget \
+    curl \
+    python3-pytest \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configure SSH for passwordless access
+RUN mkdir /var/run/sshd && \
+    sed -i "s/#PermitRootLogin prohibit-password/PermitRootLogin yes/" /etc/ssh/sshd_config && \
+    sed -i "s/#PasswordAuthentication yes/PasswordAuthentication yes/" /etc/ssh/sshd_config && \
+    sed -i "s/#PubkeyAuthentication yes/PubkeyAuthentication yes/" /etc/ssh/sshd_config && \
+    sed -i "s/#StrictModes yes/StrictModes no/" /etc/ssh/sshd_config && \
+    echo "StrictHostKeyChecking no" >> /etc/ssh/ssh_config && \
+    echo "UserKnownHostsFile /dev/null" >> /etc/ssh/ssh_config
+
+# Create user with sudo privileges
+RUN groupadd -g ${USER_GID} ${USERNAME} || true && \
+    useradd -m -u ${USER_UID} -g ${USER_GID} -s /bin/bash ${USERNAME} && \
+    echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    usermod -aG video ${USERNAME}
+
+# Set up SSH for the user
+RUN mkdir -p /home/${USERNAME}/.ssh && \
+    ssh-keygen -t rsa -N "" -f /home/${USERNAME}/.ssh/id_rsa && \
+    cat /home/${USERNAME}/.ssh/id_rsa.pub >> /home/${USERNAME}/.ssh/authorized_keys && \
+    chmod 700 /home/${USERNAME}/.ssh && \
+    chmod 600 /home/${USERNAME}/.ssh/authorized_keys && \
+    chmod 600 /home/${USERNAME}/.ssh/id_rsa && \
+    chown -R ${USERNAME}:${USERNAME} /home/${USERNAME}/.ssh
+
+# Create workspace directory
+RUN mkdir -p /workspace && \
+    chown -R ${USERNAME}:${USERNAME} /workspace
+
+# Set working directory
+WORKDIR /workspace
+
+# Copy entrypoint script
+COPY docker/docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+# Expose SSH port
+EXPOSE 22
+
+# Set default user
+USER ${USERNAME}
+
+# Entry point
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/bin/bash"]
